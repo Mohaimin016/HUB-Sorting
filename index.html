@@ -47,14 +47,15 @@ li .dot{width:12px;height:12px;border-radius:3px}li small{color:var(--mut);white
 .sheet>div{background:var(--pan);width:100%;max-width:560px;border-radius:14px 14px 0 0;padding:18px 16px max(18px,env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
 .sheet h2{font:700 20px "Inter Tight",Inter,sans-serif;margin:0 0 10px}.sheet h3{font:600 15px Inter;margin:16px 0 6px}
 .sheet input[type=url],textarea{width:100%;font:16px Inter;padding:10px;border:1px solid var(--ln);border-radius:6px;background:var(--pan);color:var(--ink)}textarea{min-height:90px}
-.file input{display:none}#fpl .fr{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 92px;gap:6px;padding:8px 0;border-bottom:1px solid var(--ln)}#fpl input,#fpl select{font:16px Inter;padding:8px;border:1px solid var(--ln);border-radius:6px;background:var(--pan);color:var(--ink);width:100%;min-height:44px}#fpl .fr button{min-height:44px;padding:6px}.note{font-size:13px;color:var(--mut);margin:6px 0 0}
+.file input{display:none}.ag{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.ag label{font-size:13px;color:var(--mut);display:grid;gap:4px}.ag input,#a_tiers input{font:16px Inter;padding:10px;border:1px solid var(--ln);border-radius:6px;background:var(--pan);color:var(--ink);min-height:46px;width:100%}.opt{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}.opt input{width:20px;height:20px}#a_tiers .tr{display:grid;grid-template-columns:26px minmax(0,1fr) minmax(0,1.2fr) 52px 52px;gap:6px;align-items:center;margin-bottom:6px}#a_tiers button{min-height:46px;padding:4px}
+#board{display:grid;gap:8px;margin-bottom:14px}.fb{background:var(--pan);border:1px solid var(--ln);border-radius:8px;padding:12px}.fb .h{display:flex;justify-content:space-between;gap:8px;font-weight:600}.fb .m{height:12px;background:light-dark(#e7ebee,#2a2f34);border-radius:3px;overflow:hidden;display:flex;margin:8px 0 6px}.fb .m i{display:block;height:100%}.fb small{color:var(--mut);font-size:13px;display:block}#fpl .fr{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 92px;gap:6px;padding:8px 0;border-bottom:1px solid var(--ln)}#fpl input,#fpl select{font:16px Inter;padding:8px;border:1px solid var(--ln);border-radius:6px;background:var(--pan);color:var(--ink);width:100%;min-height:44px}#fpl .fr button{min-height:44px;padding:6px}.note{font-size:13px;color:var(--mut);margin:6px 0 0}
 .inst{display:flex;align-items:center;gap:10px;background:var(--pan);border:1px solid var(--ln);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:14px}.inst[hidden]{display:none}
 h2.sm{font:600 15px Inter;margin:6px 0}
 </style>
 </head>
 <body>
 <div class="app">
- <div class="bar"><h1>HUB Scan</h1><button id="setb" aria-label="Plan and settings">Plan</button></div>
+ <div class="bar"><h1>HUB Scan</h1><div class="row"><button id="admb">Admin</button><button id="setb" aria-label="Plan and settings">Plan</button></div></div>
  <p class="st" id="st">Loading…</p>
  <div class="inst" id="inst" hidden><span id="instt">Install HUB Scan on this phone for full-screen use and quick camera access.</span><button class="pri" id="instb">Install</button></div>
  <div class="cam" id="cam"><video id="vid" playsinline muted></video><div class="box"></div><i></i></div>
@@ -62,7 +63,8 @@ h2.sm{font:600 15px Inter;margin:6px 0}
  <div class="res" id="res"><div class="k">Ready</div><div class="f">Scan a label</div><div class="d">Point the camera at the tracking barcode, or use a handheld scanner.</div></div>
  <div class="in"><input id="q" placeholder="Tracking number" inputmode="numeric" autocomplete="off" enterkeyhint="go" aria-label="Tracking number"><button class="pri" id="go">Find</button></div>
  <div class="row" style="margin-bottom:10px"><button class="pri" id="camb" style="flex:1">Start camera</button><button id="undo">Undo last</button></div>
- <div class="row" style="margin-bottom:14px"><label class="file" style="flex:1;display:inline-flex;align-items:center;justify-content:center">Upload challan<input type="file" id="cf2" accept=".xlsx,.xls,.csv" multiple></label><button id="fpb">Flights</button></div>
+ <div class="row" style="margin-bottom:14px"><label class="file" style="flex:1;display:inline-flex;align-items:center;justify-content:center">Upload challan<input type="file" id="cf2" accept=".xlsx,.xls,.csv" multiple></label></div>
+ <div id="board"></div>
  <div class="cnt" id="cnt"></div>
  <div class="bar"><h2 class="sm">Scanned (<span id="nh">0</span>)</h2><div class="row"><button id="copy">Copy log</button><button id="clr">Clear</button></div></div>
  <ul id="hist"></ul>
@@ -75,13 +77,7 @@ h2.sm{font:600 15px Inter;margin:6px 0}
  <label class="file" style="display:inline-flex;align-items:center">Choose challan (+ AirOps)<input type="file" id="cf" accept=".xlsx,.xls,.csv" multiple></label>
  <p class="note">The phone works out each AWB’s flight from the challan, using the flight plan below. Add the AirOps export as well (select both files) for real At HUB times; otherwise the challan depart time is used.</p>
  <div class="row" style="margin-top:8px;align-items:center"><label style="font-size:14px">Sort date <input type="date" id="sdt" style="font:16px Inter;padding:8px;border:1px solid var(--ln);border-radius:6px;background:var(--pan);color:var(--ink)"></label><button id="recalc">Recalculate</button></div>
- <details style="margin-top:10px"><summary style="min-height:44px;display:flex;align-items:center;font-weight:600">Flight plan and shipper priority</summary>
-  <div id="fpl"></div><div class="row" style="margin:8px 0"><button id="addf">Add flight</button><button id="rstf">Reset</button></div>
-  <p class="note">Countries: ALL, or US, GB, CA. !IN leaves a country out. Blank kg = no limit. +1 = cut-off on the next day.</p>
-  <h3>Shipper priority (top first)</h3>
-  <textarea id="tiers" rows="5"></textarea>
-  <p class="note">One group per line: name, a colon, then the challan shipper_type values.</p>
- </details>
+
  <h3>Or load a ready plan file</h3>
  <label class="file" style="display:inline-flex;align-items:center">Choose Excel / CSV<input type="file" id="pf" accept=".xlsx,.xls,.csv,.txt"></label>
  <p class="note">Use the Excel saved from the HUB Sorting Priority tool (Download Excel). It needs AWB and Flight columns; Bag, Priority group and Rank are shown when present.</p>
@@ -96,6 +92,33 @@ h2.sm{font:600 15px Inter;margin:6px 0}
  <h3>Sample</h3><button id="smp">Load sample plan</button>
 </div></div>
 
+<div class="sheet" id="adm"><div>
+ <div class="bar"><h2>Admin</h2><button id="admx">Close</button></div>
+ <div id="lock"><p class="note">Enter the admin PIN (default 1234).</p><div class="in"><input id="pin" type="password" inputmode="numeric" placeholder="PIN" aria-label="Admin PIN"><button class="pri" id="pinb">Open</button></div><p class="note" id="pinm"></p></div>
+ <div id="admin" hidden>
+  <h3>Primary flight</h3>
+  <div class="ag"><label>Flight name<input id="a_p_name"></label><label>Capacity (kg)<input id="a_p_kg" type="number" min="0" inputmode="decimal"></label><label>HUB cut-off (optional)<input id="a_p_cut" type="time"></label></div>
+  <h3>Secondary flight</h3>
+  <div class="ag"><label>Flight name<input id="a_s_name"></label><label>Capacity (kg)<input id="a_s_kg" type="number" min="0" inputmode="decimal"></label><label>HUB cut-off (optional)<input id="a_s_cut" type="time"></label></div>
+  <h3>Shipments that fit neither</h3>
+  <div class="ag"><label>Show as<input id="a_over"></label></div>
+  <h3>Fill order (top goes on the Primary flight first)</h3>
+  <div id="a_tiers"></div>
+  <p class="note">Each line: group name and the challan shipper_type values (comma-separated).</p>
+  <h3>Inside each group</h3>
+  <label class="opt"><input type="radio" name="within" value="light"> Lightest first: the most shipments fit on the flight</label>
+  <label class="opt"><input type="radio" name="within" value="fifo"> First come first served (earliest HUB time)</label>
+  <label class="opt"><input type="radio" name="within" value="heavy"> Heaviest first: fill by weight</label>
+  <label class="opt"><input type="checkbox" id="a_back"> Yesterday’s leftover (backlog) goes first in its group</label>
+  <h3>Admin PIN</h3>
+  <div class="ag"><label>New PIN (blank = keep)<input id="a_pin" type="password" inputmode="numeric"></label></div>
+  <div class="row" style="margin-top:16px"><button class="pri" id="a_save" style="flex:1">Save and recalculate</button></div>
+  <h3>Share these settings with other phones</h3>
+  <div class="row"><button id="a_link">Copy setup link</button><button id="a_json">Copy config.json</button></div>
+  <p class="note">Send the setup link to HUB staff: opening it once applies these settings (not the PIN). Or put the copied text in a file named config.json beside index.html on GitHub; every phone then picks it up when the app opens.</p>
+  <p class="note" id="a_msg"></p>
+ </div>
+</div></div>
 <script>
 {
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -191,10 +214,11 @@ $('#auto').onchange=e=>{cfg.auto=e.target.checked;LS.set('cfg',cfg)};$('#snd').o
 $('#smp').onclick=()=>{sample();$('#close').click()};
 setInterval(()=>{if(cfg.auto&&cfg.url)fromUrl()},3e5);
 
-/* ===== challan engine: same rules as the HUB Sorting Priority tool ===== */
-const FDEF=[{name:'Primary flight',type:'Primary',cut:'17:30',day:0,ctry:'ALL',cap:''},{name:'Secondary flight',type:'Secondary',cut:'21:30',day:0,ctry:'ALL',cap:''},{name:'Next-day flight',type:'Third',cut:'10:00',day:1,ctry:'ALL',cap:''}];
-const TDEF='Corporate: CORPORATE\nCash: WALKIN, CASH\nIPHW: IPHW\nAgent: AGENT\nCC: CC';
-let flights=LS.get('flights',FDEF),tierTxt=LS.get('tiers',TDEF),cData=null,cName='',cHasHub=false,sDate=null;
+/* ===== challan engine + admin: fill the Primary flight by weight in group order ===== */
+const ADEF={pin:'1234',p:{name:'Primary flight',kg:'',cut:''},s:{name:'Secondary flight',kg:'',cut:''},over:'Next flight',tiers:[{name:'Corporate',m:'CORPORATE'},{name:'Walk-in (Cash)',m:'WALKIN, CASH'},{name:'IPHW',m:'IPHW'},{name:'Agent',m:'AGENT'},{name:'CC',m:'CC'}],within:'light',back:true,updated:0};
+let A=Object.assign(JSON.parse(JSON.stringify(ADEF)),LS.get('admin',{}));
+let cData=null,cName='',cHasHub=false,sDate=null,cDay=LS.get('cday',null);
+const TCOL=['#e8251a','#f08a1c','#c9a227','#4a7bd0','#6b7680','#9aa3ab'];
 const CAL={awb:['awb','hawb','tracking','trackingno','trackingnumber'],hub:['athub','hubtime'],stat:['atstat77','stat77'],date:['date','pickupdate'],ctry:['country','destination','dest'],kg:['kg','wt','weight'],dim:['dim'],cust:['customer','customername','companyname'],shipper:['shippertype'],pkg:['pkg'],lot:['lot'],dep:['departtime']};
 function pD(v,base){if(v==null||v==='')return null;if(v instanceof Date)return isNaN(v)?null:v;if(typeof v==='number')return new Date(Math.round((v-25569)*864e5)+new Date().getTimezoneOffset()*6e4);
  const s=String(v).trim();let m;const tm=s.match(/(\d{1,2}):(\d{2})/);const h=tm?+tm[1]:0,mi=tm?+tm[2]:0;
@@ -205,46 +229,60 @@ function pD(v,base){if(v==null||v==='')return null;if(v instanceof Date)return i
 function cRows(rows){const hi=rows.findIndex(r=>r&&r.some(c=>CAL.awb.includes(norm(c))));if(hi<0)return[];const h=rows[hi].map(norm),ix={};for(const k in CAL){const i=h.findIndex(c=>CAL[k].includes(c));if(i>=0)ix[k]=i}
  const ch=h.includes('challanno')||h.includes('shippertype');return rows.slice(hi+1).filter(r=>r&&String(r[ix.awb]??'').trim()).map(r=>{const o={_ch:ch};for(const k in ix)o[k]=r[ix[k]];return o})}
 function cMerge(list){const by=new Map(),chs=new Set();for(const r of list){const a=norm(r.awb).replace(/^0+(?=\d{12})/,'');if(!a)continue;if(r._ch)chs.add(a);const o=by.get(a)||{awb:a};for(const k in r)if(k!=='awb'&&k!=='_ch'&&r[k]!==''&&r[k]!=null&&(o[k]==null||o[k]===''))o[k]=r[k];by.set(a,o)}
- return(chs.size?[...chs].map(a=>by.get(a)):[...by.values()]).map(o=>{const date=pD(o.date),hub=pD(o.hub,date),est=hub?null:pD(o.dep,date);return{awb:o.awb,date,hub:hub||est,est:!!est,stat:pD(o.stat,date),ctry:String(o.ctry??'').trim().toUpperCase()||'?',ck:Math.max(+o.kg||0,+o.dim||0),kg:+o.kg||0,cust:String(o.cust??'').trim(),shipper:String(o.shipper??'').trim().toUpperCase(),pkg:String(o.pkg??'').toUpperCase(),lot:String(o.lot??'').toLowerCase()}})}
-function tiers(){return tierTxt.split(/\n+/).map(l=>l.split(':')).filter(x=>x[0].trim()).map(([n,m])=>({name:n.trim(),m:String(m??n).toUpperCase().split(/[,;]+/).map(x=>x.trim()).filter(Boolean)}))}
-function allocate(){if(!cData)return;const T=tiers(),end=new Date(sDate);end.setHours(23,59,59);
- const F=flights.map(f=>{const[h,m]=(f.cut||'23:59').split(':').map(Number),at=new Date(sDate);at.setDate(at.getDate()+(+f.day||0));at.setHours(h||0,m||0,0,0);return{...f,at,cap:f.cap===''||f.cap==null?Infinity:+f.cap,used:0}}).sort((a,b)=>({Primary:0,Secondary:1,Third:2}[a.type]??3)-({Primary:0,Secondary:1,Third:2}[b.type]??3)||a.at-b.at);
- const serves=(f,c)=>{const p=String(f.ctry).toUpperCase().split(/[,;]+/).map(x=>x.trim());return!p.includes('!'+c)&&(p.includes('ALL')||p.includes(c))};
+ return(chs.size?[...chs].map(a=>by.get(a)):[...by.values()]).map(o=>{const date=pD(o.date),hub=pD(o.hub,date),est=hub?null:pD(o.dep,date);return{awb:o.awb,date,hub:hub||est,est:!!est,stat:pD(o.stat,date),ctry:String(o.ctry??'').trim().toUpperCase()||'?',ck:Math.max(+o.kg||0,+o.dim||0),kg:+o.kg||0,cust:String(o.cust??'').trim(),shipper:String(o.shipper??'').trim().toUpperCase()}})}
+/* the sort date's shipments, kept on the phone so admin changes recalculate without uploading again */
+function makeDay(){const end=new Date(sDate);end.setHours(23,59,59);const rows=[];
+ for(const s of cData){const pd=s.date||s.hub;if(pd&&pd>end)continue;const back=!!(pd&&pd<sDate);if(back&&(!cHasHub||!s.hub||s.est||s.stat))continue;
+  rows.push({a:s.awb,h:s.hub?+s.hub:0,k:+s.ck.toFixed(2),c:s.ctry,u:s.cust,t:s.shipper,b:back?1:0,d:s.stat?1:0})}
+ cDay={name:cName,date:+sDate,hub:cHasHub,rows};try{LS.set('cday',cDay)}catch(e){}}
+function allocate(){if(!cDay)return;const T=A.tiers.map(t=>({name:t.name,m:String(t.m).toUpperCase().split(/[,;]+/).map(x=>x.trim()).filter(Boolean)}));const day=new Date(cDay.date);
+ const cutAt=c=>{if(!c)return null;const[h,m]=c.split(':').map(Number),d=new Date(day);d.setHours(h,m,0,0);return+d};
+ const F=[{...A.p,type:'Primary'},{...A.s,type:'Secondary'}].filter(f=>f.name).map(f=>({...f,cap:f.kg===''||f.kg==null?Infinity:+f.kg,at:cutAt(f.cut),used:0,n:0,byT:{}}));
  const live=[],out=[];
- for(const s of cData){const pd=s.date||s.hub;if(pd&&pd>end)continue;if(pd&&pd<sDate&&(!cHasHub||!s.hub||s.est||s.stat))continue;
-  if(s.stat){out.push({awb:s.awb,flight:'Already dispatched',type:'Hold',bag:s.ctry,cust:s.cust});continue}
-  let ti=T.findIndex(t=>t.m.includes(s.shipper));if(ti<0)ti=T.length;
-  const pts=(pd&&pd<sDate?40:0)+(/1/.test(s.lot)?30:0)+(/ENVELOPE|DOC/.test(s.pkg)||(s.kg>0&&s.kg<=.5)?10:0);
-  live.push({...s,ti,tier:T[ti]?.name||'Other',pts})}
- live.sort((a,b)=>a.ti-b.ti||b.pts-a.pts||((a.hub||0)-(b.hub||0)));
- for(const s of live){if(!s.hub){s.flight='Not at HUB in system';s.type='Hold';continue}
-  for(const f of F){if(!serves(f,s.ctry)||s.hub>f.at||f.used+s.ck>f.cap)continue;f.used+=s.ck;s.flight=f.name;s.type=f.type;break}
-  if(!s.flight){s.flight='Hold – no flight';s.type='Hold'}}
- const fo=Object.fromEntries(F.map((f,i)=>[f.name,i]));let r=0;
- live.sort((a,b)=>(fo[a.flight]??99)-(fo[b.flight]??99)||a.ti-b.ti||b.pts-a.pts||((a.hub||0)-(b.hub||0))).forEach(s=>s.rank=s.type==='Hold'?'':String(++r));
- const rows=[...live.map(s=>({awb:s.awb,flight:s.flight,type:s.type,bag:s.ctry,tier:s.tier,rank:s.rank,cust:s.cust,kg:s.ck?s.ck.toFixed(1):''})),...out];
- const c={};rows.forEach(x=>c[x.flight]=(c[x.flight]||0)+1);
- plan={rows,name:`${cName} · ${sDate.toLocaleDateString([], {day:'numeric',month:'short'})}${cHasHub?'':' · HUB time from challan depart'}`,at:Date.now()};LS.set('plan',plan);build();
- $('#pinfo').textContent+=' · '+Object.entries(c).map(([k,v])=>k+' '+v).join(', ')}
-function drawF(){$('#fpl').innerHTML=flights.map((f,i)=>`<div class="fr"><input data-i="${i}" data-k="name" value="${E(f.name)}" aria-label="Flight name"><select data-i="${i}" data-k="type" aria-label="Flight type">${['Primary','Secondary','Third'].map(t=>`<option${t===f.type?' selected':''}>${t}</option>`).join('')}</select><button data-del="${i}">Remove</button><input type="time" data-i="${i}" data-k="cut" value="${E(f.cut)}" aria-label="HUB cut-off"><select data-i="${i}" data-k="day" aria-label="Day"><option value="0"${+f.day?'':' selected'}>Same day</option><option value="1"${+f.day?' selected':''}>+1 day</option></select><input data-i="${i}" data-k="cap" type="number" min="0" placeholder="kg" value="${E(f.cap)}" aria-label="Capacity kg"><input data-i="${i}" data-k="ctry" value="${E(f.ctry)}" aria-label="Countries" style="grid-column:1/4"></div>`).join('');$('#tiers').value=tierTxt}
-const saveF=()=>{LS.set('flights',flights);allocate()};
-$('#fpl').addEventListener('change',e=>{const t=e.target;if(t.dataset.i==null)return;flights[t.dataset.i][t.dataset.k]=t.value;saveF()});
-$('#fpl').addEventListener('click',e=>{const i=e.target.dataset.del;if(i==null)return;flights.splice(+i,1);drawF();saveF()});
-$('#addf').onclick=()=>{flights.push({name:'New flight',type:'Secondary',cut:'20:00',day:0,ctry:'ALL',cap:''});drawF();saveF()};
-$('#rstf').onclick=()=>{flights=JSON.parse(JSON.stringify(FDEF));tierTxt=TDEF;LS.set('tiers',tierTxt);drawF();saveF()};
-$('#tiers').addEventListener('change',e=>{tierTxt=e.target.value;LS.set('tiers',tierTxt);allocate()});
-$('#sdt').onchange=e=>{const d=pD(e.target.value);if(d&&cData){sDate=d;allocate()}};
-$('#recalc').onclick=()=>{if(cData)allocate();else $('#pinfo').textContent='Upload the challan first.'};
+ for(const r of cDay.rows){if(r.d){out.push({awb:r.a,flight:'Already dispatched',type:'Hold',bag:r.c,cust:r.u});continue}let ti=T.findIndex(t=>t.m.includes(r.t));if(ti<0)ti=T.length;live.push({...r,ti})}
+ const w=A.within;live.sort((x,y)=>x.ti-y.ti||(A.back?y.b-x.b:0)||(w==='light'?x.k-y.k:w==='heavy'?y.k-x.k:0)||(x.h||9e15)-(y.h||9e15));
+ for(const f of F)for(const r of live){if(r.f!=null)continue;if(f.at!=null&&(!r.h||r.h>f.at))continue;if(f.used+r.k>f.cap)continue;f.used+=r.k;f.n++;f.byT[r.ti]=(f.byT[r.ti]||0)+r.k;r.f=f}
+ const over={name:A.over||'Next flight',type:'Third',used:0,n:0,byT:{}};
+ for(const r of live)if(!r.f){r.f=over;over.used+=r.k;over.n++;over.byT[r.ti]=(over.byT[r.ti]||0)+r.k}
+ const fl=[...F,over];let rk=0;const rows=[];
+ for(const f of fl)for(const r of live)if(r.f===f)rows.push({awb:r.a,flight:f.name,type:f.type,bag:r.c,tier:T[r.ti]?.name||'Other',rank:String(++rk),cust:r.u,kg:r.k?r.k.toFixed(1):''});
+ plan={rows:[...rows,...out],name:`${cDay.name} · ${day.toLocaleDateString([], {day:'numeric',month:'short'})}${cDay.hub?'':' · HUB time from challan depart'}`,at:Date.now(),board:fl.map(f=>({name:f.name,type:f.type,cap:f.cap===Infinity?null:f.cap,used:+f.used.toFixed(1),n:f.n,byT:Object.entries(f.byT).map(([i,k])=>[+i,+k.toFixed(1)])})),tiers:T.map(t=>t.name)};
+ LS.set('plan',plan);build();drawBoard()}
+function drawBoard(){const b=plan?.board;if(!b){$('#board').innerHTML='';return}const T=plan.tiers||[];
+ $('#board').innerHTML=b.map(f=>{const cap=f.cap,tot=cap||Math.max(f.used,1);const segs=f.byT.map(([i,k])=>`<i style="width:${Math.min(100,k/tot*100).toFixed(1)}%;background:${TCOL[i]||TCOL[5]}" title="${E(T[i]||'Other')}"></i>`).join('');
+  return`<div class="fb"><div class="h"><span>${E(f.name)}</span><span>${f.n} AWB</span></div><div class="m">${segs}</div><small>${f.used.toLocaleString()} kg${cap?' of '+cap.toLocaleString()+' kg ('+Math.round(f.used/cap*100)+'%)':''}${f.byT.length?' · '+f.byT.map(([i,k])=>E(T[i]||'Other')+' '+k.toLocaleString()+' kg').join(' · '):''}</small></div>`}).join('')}
+/* admin panel */
+function fillAdmin(){for(const x of['p','s'])for(const k of['name','kg','cut'])$(`#a_${x}_${k}`).value=A[x][k]??'';$('#a_over').value=A.over;$('#a_back').checked=!!A.back;
+ document.querySelectorAll('input[name=within]').forEach(r=>r.checked=r.value===A.within);$('#a_pin').value='';drawTiers()}
+function drawTiers(){$('#a_tiers').innerHTML=A.tiers.map((t,i)=>`<div class="tr"><b>${i+1}</b><input data-t="${i}" data-k="name" value="${E(t.name)}" aria-label="Group name"><input data-t="${i}" data-k="m" value="${E(t.m)}" aria-label="Shipper types"><button data-mv="${i}" data-d="-1" aria-label="Move up"${i?'':' disabled'}>↑</button><button data-mv="${i}" data-d="1" aria-label="Move down"${i<A.tiers.length-1?'':' disabled'}>↓</button></div>`).join('')}
+function readAdmin(){for(const x of['p','s'])for(const k of['name','kg','cut'])A[x][k]=$(`#a_${x}_${k}`).value.trim();A.over=$('#a_over').value.trim()||'Next flight';A.back=$('#a_back').checked;
+ A.within=(document.querySelector('input[name=within]:checked')||{}).value||'light';document.querySelectorAll('#a_tiers input').forEach(el=>A.tiers[el.dataset.t][el.dataset.k]=el.value.trim());const np=$('#a_pin').value.trim();if(np)A.pin=np}
+const shareCfg=()=>{const{pin,...c}=A;return c};
+function applyCfg(c,src){if(!c||!c.p)return false;const pin=A.pin;A=Object.assign(JSON.parse(JSON.stringify(ADEF)),c,{pin});LS.set('admin',A);allocate();return true}
+$('#admb').onclick=()=>{$('#adm').classList.add('on');$('#lock').hidden=false;$('#admin').hidden=true;$('#pin').value='';$('#pinm').textContent='';setTimeout(()=>$('#pin').focus(),50)};
+$('#admx').onclick=()=>$('#adm').classList.remove('on');
+$('#adm').addEventListener('click',e=>{if(e.target.id==='adm')$('#admx').click()});
+const unlock=()=>{if($('#pin').value===String(A.pin)){$('#lock').hidden=true;$('#admin').hidden=false;fillAdmin()}else $('#pinm').textContent='Wrong PIN.'};
+$('#pinb').onclick=unlock;$('#pin').addEventListener('keydown',e=>{if(e.key==='Enter')unlock()});
+$('#a_tiers').addEventListener('click',e=>{const i=e.target.dataset.mv;if(i==null)return;readAdmin();const j=+i+ +e.target.dataset.d;[A.tiers[i],A.tiers[j]]=[A.tiers[j],A.tiers[i]];drawTiers()});
+$('#a_save').onclick=()=>{readAdmin();A.updated=Date.now();LS.set('admin',A);allocate();$('#a_msg').textContent=cDay?'Saved. Flights recalculated.':'Saved. Upload the challan to calculate the flights.'};
+const copy=async(t,ok)=>{try{await navigator.clipboard.writeText(t);$('#a_msg').textContent=ok}catch(e){$('#a_msg').textContent='Copy was blocked. Text: '+t}};
+$('#a_link').onclick=()=>{readAdmin();copy(location.origin+location.pathname+'#setup='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(shareCfg()))))),'Setup link copied. Send it to HUB staff.')};
+$('#a_json').onclick=()=>{readAdmin();copy(JSON.stringify(shareCfg(),null,2),'config.json text copied.')};
+/* settings from a setup link or config.json */
+try{const m=location.hash.match(/setup=([^&]+)/);if(m){const c=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));c.updated=Date.now();if(applyCfg(c))setTimeout(()=>showMsg('Settings applied',`Primary: ${A.p.name}${A.p.kg?' '+A.p.kg+' kg':''} · Secondary: ${A.s.name}${A.s.kg?' '+A.s.kg+' kg':''}`),300);history.replaceState(null,'',location.pathname)}}catch(e){}
+if(location.protocol==='https:')fetch('config.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(c=>{if(c&&(c.updated||0)>(A.updated||0))applyCfg(c)}).catch(()=>{});
+$('#sdt').onchange=e=>{const d=pD(e.target.value);if(d&&cData){sDate=d;makeDay();allocate()}else if(!cData)$('#pinfo').textContent='Upload the challan again to change the date.'};
+$('#recalc').onclick=()=>{if(cDay)allocate();else $('#pinfo').textContent='Upload the challan first.'};
 const onChallan=async e=>{const fs=[...e.target.files];if(!fs.length)return;$('#st').textContent='Reading challan…';$('#pinfo').textContent='Reading '+fs.length+' file(s)…';
  try{if(!window.XLSX)await loadLib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');let rows=[];
   for(const f of fs){const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true});for(const n of wb.SheetNames)rows=rows.concat(cRows(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''})))}
   cData=cMerge(rows);if(!cData.length)throw new Error('no AWB column found');cHasHub=cData.some(s=>s.hub&&!s.est);cName=fs.map(f=>f.name).join(' + ');
   const ds=cData.map(s=>s.date||s.hub).filter(Boolean).sort((a,b)=>b-a);sDate=ds[0]?new Date(ds[0]):new Date();sDate.setHours(0,0,0,0);
-  $('#sdt').value=`${sDate.getFullYear()}-${String(sDate.getMonth()+1).padStart(2,'0')}-${String(sDate.getDate()).padStart(2,'0')}`;allocate()}
- catch(err){$('#pinfo').textContent='Could not read the challan: '+err.message}e.target.value='';$('#st').textContent=$('#pinfo').textContent.replace(/^Plan: /,'Plan: ')};
+  $('#sdt').value=`${sDate.getFullYear()}-${String(sDate.getMonth()+1).padStart(2,'0')}-${String(sDate.getDate()).padStart(2,'0')}`;makeDay();allocate()}
+ catch(err){$('#st').textContent='Could not read the challan: '+err.message}e.target.value=''};
 $('#cf').addEventListener('change',onChallan);$('#cf2').addEventListener('change',onChallan);
-$('#fpb').onclick=()=>{$('#sheet').classList.add('on');const d=$('#fpl').closest('details');if(d){d.open=true;setTimeout(()=>d.scrollIntoView({block:'start'}),50)}};
-drawF();
+drawBoard();
 
 if(!plan)sample();build();drawHist();if(cfg.auto&&cfg.url)fromUrl();
 /* plan.csv placed beside the app on the server is loaded automatically when no link is set */

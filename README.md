@@ -31,3 +31,14 @@ When you change any file, change `VERSION` in `sw.js` (for example `hubscan-v2`)
 2. Check the sort date and flight plan (cut-off, countries, kg capacity per flight). These settings are saved on the phone.
 3. Tap **Start camera** and scan each AWB barcode. Screen colours: red = Primary, black = Secondary, grey = Next-day, amber = not in plan (keep aside).
    - Beeps: 1 = Primary, 2 = Secondary, 3 = Next-day, long tone = not in plan.
+
+## Admin panel (Admin button, default PIN 1234)
+- Set the **Primary flight** name and capacity (kg), and the **Secondary flight** name and capacity (kg). The cut-off time is optional; leave it blank to fill by weight only.
+- **Fill order:** Corporate → Walk-in (Cash) → IPHW → Agent → CC. Use the arrows to change it.
+  - The Primary flight is filled with Corporate shipments first. If Corporate doesn't reach the capacity, the space left goes to Walk-in, then IPHW, Agent and CC.
+  - The Secondary flight is then filled in the same order. Anything left over goes to "Next flight".
+- **Inside each group:** lightest first (default: the most shipments fit), first come first served, or heaviest first. Backlog goes first if ticked.
+- **Share settings with other phones:**
+  - **Copy setup link**: send it to staff; opening it once applies the settings (not the PIN).
+  - Or **Copy config.json**: save the text as `config.json` beside `index.html` in the GitHub repo. Every phone picks it up when the app opens.
+- Change the PIN after the first use.

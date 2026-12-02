@@ -1,6 +1,6 @@
 // HUB Scan service worker: lets the app install and open offline.
 // Change VERSION whenever any file is updated, so phones pick up the new copy.
-const VERSION = 'hubscan-v3';
+const VERSION = 'hubscan-v4';
 const APP = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 // Libraries used on phones without a built-in barcode reader (iPhone) and for Excel plan files.
 const LIBS = [
@@ -29,7 +29,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   // The sort plan (plan.csv / plan.json or an IT link) must always be fresh: network only.
-  if (/plan|api/i.test(url.pathname) && !/\.(js|png|html|webmanifest)$/i.test(url.pathname)) return;
+  if (/plan|api|config/i.test(url.pathname) && !/\.(js|png|html|webmanifest)$/i.test(url.pathname)) return;
   // Pages: network first, so a new version shows straight away; cached copy when offline.
   if (req.mode === 'navigate') {
     e.respondWith((async () => {
