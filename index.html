@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16191c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>HUB Scan</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="HUB Scan">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a floor tool used one-handed under HUB lights: huge answer, nothing else competes
+   IDEA: a departures-board flap that flips to the shipment's flight the moment the barcode is read
+   PICTURE: the full-width result panel, coloured by flight, with the camera window above it
+   COLOUR and TYPE: steel and black, alarm red = Primary, amber = not in plan; Inter Tight + Inter
+   LAYOUT: one column: plan status, camera, result, scan box, history; settings in a sheet */
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--pan:light-dark(#fff,#1f2327);--ink:light-dark(#0d0f11,#eef1f3);--mut:light-dark(#4d5760,#9aa5ae);--ln:light-dark(#b9c1c8,#333a40);--red:#e8251a;--sec:light-dark(#0d0f11,#000);--thr:#5d6872;--hold:#8a6d00;--miss:#f0a400}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.app{max-width:560px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 14px max(20px,env(safe-area-inset-bottom))}
+h1{font:700 24px/1.1 "Inter Tight",Inter,system-ui,sans-serif;margin:0}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.st{font-size:13px;color:var(--mut);margin:0 0 12px}
+button,.file{font:600 16px Inter,system-ui,sans-serif;min-height:48px;padding:10px 16px;border-radius:6px;border:1px solid var(--ink);background:var(--pan);color:var(--ink);cursor:pointer}
+button.pri{background:var(--ink);color:var(--pan)}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.cam{position:relative;background:#000;border-radius:8px;overflow:hidden;aspect-ratio:4/3;display:none;margin-bottom:12px}
+.cam.on{display:block}.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.cam i{position:absolute;left:8%;right:8%;top:50%;height:2px;background:var(--red);box-shadow:0 0 12px var(--red)}
+.cam .box{position:absolute;inset:28% 8%;border:2px solid rgba(255,255,255,.7);border-radius:6px}
+#reader{width:100%}#reader video{width:100%!important}
+.res{border-radius:10px;padding:22px 20px;min-height:230px;display:flex;flex-direction:column;justify-content:center;background:var(--pan);border:1px solid var(--ln);margin-bottom:12px}
+.res .awb{font:700 clamp(28px,8.5vw,40px)/1.1 "Inter Tight",Inter,system-ui,sans-serif;letter-spacing:.02em;font-variant-numeric:tabular-nums;margin-bottom:4px}.res .k{font:600 14px Inter;opacity:.85}.res .f{font:700 clamp(40px,12vw,64px)/1 "Inter Tight",Inter,system-ui,sans-serif;margin:6px 0}
+.res .b{font:700 clamp(26px,8vw,36px)/1.1 "Inter Tight",Inter,system-ui,sans-serif}.res .d{font-size:15px;margin-top:10px;opacity:.9}
+@media(prefers-reduced-motion:no-preference){.res.flip{animation:fl .28s ease-out}@keyframes fl{from{transform:rotateX(70deg);opacity:.3}to{transform:none;opacity:1}}}
+.in{display:flex;gap:8px;margin-bottom:12px}.in input{flex:1;font:600 20px "Inter Tight",Inter,system-ui,sans-serif;padding:10px 12px;border:2px solid var(--ink);border-radius:6px;background:var(--pan);color:var(--ink);min-height:52px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.cnt{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin:4px 0 12px}.cnt div{background:var(--pan);border:1px solid var(--ln);border-radius:6px;padding:8px 10px;font-size:13px;color:var(--mut)}.cnt b{display:block;font:700 22px "Inter Tight",Inter,sans-serif;color:var(--ink)}
+ul{list-style:none;margin:0;padding:0}li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--ln);font-size:14px}
+li .dot{width:12px;height:12px;border-radius:3px}li small{color:var(--mut);white-space:nowrap}li span{overflow-wrap:anywhere}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}.sheet.on{display:flex}
+.sheet>div{background:var(--pan);width:100%;max-width:560px;border-radius:14px 14px 0 0;padding:18px 16px max(18px,env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+.sheet h2{font:700 20px "Inter Tight",Inter,sans-serif;margin:0 0 10px}.sheet h3{font:600 15px Inter;margin:16px 0 6px}
+.sheet input[type=url],textarea{width:100%;font:16px Inter;padding:10px;border:1px solid var(--ln);border-radius:6px;background:var(--pan);color:var(--ink)}textarea{min-height:90px}
+.file input{display:none}#fpl .fr{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 92px;gap:6px;padding:8px 0;border-bottom:1px solid var(--ln)}#fpl input,#fpl select{font:16px Inter;padding:8px;border:1px solid var(--ln);border-radius:6px;background:var(--pan);color:var(--ink);width:100%;min-height:44px}#fpl .fr button{min-height:44px;padding:6px}.note{font-size:13px;color:var(--mut);margin:6px 0 0}
+.inst{display:flex;align-items:center;gap:10px;background:var(--pan);border:1px solid var(--ln);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:14px}.inst[hidden]{display:none}
+h2.sm{font:600 15px Inter;margin:6px 0}
+</style>
+</head>
+<body>
+<div class="app">
+ <div class="bar"><h1>HUB Scan</h1><button id="setb" aria-label="Plan and settings">Plan</button></div>
+ <p class="st" id="st">Loading…</p>
+ <div class="inst" id="inst" hidden><span id="instt">Install HUB Scan on this phone for full-screen use and quick camera access.</span><button class="pri" id="instb">Install</button></div>
+ <div class="cam" id="cam"><video id="vid" playsinline muted></video><div class="box"></div><i></i></div>
+ <div id="reader"></div>
+ <div class="res" id="res"><div class="k">Ready</div><div class="f">Scan a label</div><div class="d">Point the camera at the tracking barcode, or use a handheld scanner.</div></div>
+ <div class="in"><input id="q" placeholder="Tracking number" inputmode="numeric" autocomplete="off" enterkeyhint="go" aria-label="Tracking number"><button class="pri" id="go">Find</button></div>
+ <div class="row" style="margin-bottom:10px"><button class="pri" id="camb" style="flex:1">Start camera</button><button id="undo">Undo last</button></div>
+ <div class="row" style="margin-bottom:14px"><label class="file" style="flex:1;display:inline-flex;align-items:center;justify-content:center">Upload challan<input type="file" id="cf2" accept=".xlsx,.xls,.csv" multiple></label><button id="fpb">Flights</button></div>
+ <div class="cnt" id="cnt"></div>
+ <div class="bar"><h2 class="sm">Scanned (<span id="nh">0</span>)</h2><div class="row"><button id="copy">Copy log</button><button id="clr">Clear</button></div></div>
+ <ul id="hist"></ul>
+</div>
+
+<div class="sheet" id="sheet"><div>
+ <div class="bar"><h2>Sort plan</h2><button id="close">Done</button></div>
+ <p class="note" id="pinfo"></p>
+ <h3>Upload challan</h3>
+ <label class="file" style="display:inline-flex;align-items:center">Choose challan (+ AirOps)<input type="file" id="cf" accept=".xlsx,.xls,.csv" multiple></label>
+ <p class="note">The phone works out each AWB’s flight from the challan, using the flight plan below. Add the AirOps export as well (select both files) for real At HUB times; otherwise the challan depart time is used.</p>
+ <div class="row" style="margin-top:8px;align-items:center"><label style="font-size:14px">Sort date <input type="date" id="sdt" style="font:16px Inter;padding:8px;border:1px solid var(--ln);border-radius:6px;background:var(--pan);color:var(--ink)"></label><button id="recalc">Recalculate</button></div>
+ <details style="margin-top:10px"><summary style="min-height:44px;display:flex;align-items:center;font-weight:600">Flight plan and shipper priority</summary>
+  <div id="fpl"></div><div class="row" style="margin:8px 0"><button id="addf">Add flight</button><button id="rstf">Reset</button></div>
+  <p class="note">Countries: ALL, or US, GB, CA. !IN leaves a country out. Blank kg = no limit. +1 = cut-off on the next day.</p>
+  <h3>Shipper priority (top first)</h3>
+  <textarea id="tiers" rows="5"></textarea>
+  <p class="note">One group per line: name, a colon, then the challan shipper_type values.</p>
+ </details>
+ <h3>Or load a ready plan file</h3>
+ <label class="file" style="display:inline-flex;align-items:center">Choose Excel / CSV<input type="file" id="pf" accept=".xlsx,.xls,.csv,.txt"></label>
+ <p class="note">Use the Excel saved from the HUB Sorting Priority tool (Download Excel). It needs AWB and Flight columns; Bag, Priority group and Rank are shown when present.</p>
+ <h3>Or paste it</h3>
+ <textarea id="pt" placeholder="Paste the rows copied with Copy for Excel"></textarea>
+ <button id="pb" style="margin-top:8px">Use pasted plan</button>
+ <h3>Or load it from a link (IT)</h3>
+ <input type="url" id="pu" placeholder="https://…/hub-sort-plan.csv">
+ <div class="row" style="margin-top:8px"><button id="pl">Load from link</button><label style="display:flex;align-items:center;gap:8px;font-size:14px"><input type="checkbox" id="auto"> Reload every 5 min</label></div>
+ <h3>Sound and vibration</h3>
+ <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="snd" checked> Beep (1 = Primary, 2 = Secondary, 3 = Next-day, long = not in plan)</label>
+ <h3>Sample</h3><button id="smp">Load sample plan</button>
+</div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem('hubscan.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('hubscan.'+k,JSON.stringify(v))}catch(e){}}};
+const norm=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const COL={Primary:['var(--red)','#fff'],Secondary:['var(--sec)','#fff'],Third:['var(--thr)','#fff'],Hold:['var(--hold)','#fff'],Miss:['var(--miss)','#111'],Other:['var(--thr)','#fff']};
+let plan=LS.get('plan',null),hist=LS.get('hist',[]),cfg=LS.get('cfg',{url:'',auto:false,snd:true});
+let idx=new Map(),lens=[];
+
+function kind(p){const t=(p.type||p.flight||'').toLowerCase();if(/hold/.test(t))return'Hold';if(/prim/.test(t))return'Primary';if(/sec/.test(t))return'Secondary';if(/third|next/.test(t))return'Third';return'Other'}
+function build(){idx=new Map();const L=new Set();for(const r of plan?.rows||[]){const a=norm(r.awb).replace(/^0+(?=\d{12})/,'');if(!a)continue;idx.set(a,r);L.add(a.length)}lens=[...L].sort((a,b)=>b-a);status()}
+function status(){$('#st').textContent=plan?`Plan: ${plan.rows.length.toLocaleString()} AWB · ${plan.name} · loaded ${new Date(plan.at).toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}${plan.sample?' · SAMPLE':''}`:'No plan loaded. Tap Plan to load today’s sort plan.';$('#pinfo').textContent=$('#st').textContent}
+
+const ALIAS={awb:['awb','hawb','tracking','trackingno','trackingnumber'],flight:['flight'],type:['flighttype','type'],bag:['bagcountry','bag','country'],tier:['prioritygroup','shippergroup','shippertype'],rank:['rank'],cust:['customer','customername'],kg:['chargeablekg','kg','wt']};
+function fromRows(rows,name){let hi=rows.findIndex(r=>r&&r.some(c=>ALIAS.awb.includes(norm(c))));if(hi<0)throw new Error('No AWB column found');
+ const h=rows[hi].map(norm),ix={};for(const k in ALIAS){const i=h.findIndex(c=>ALIAS[k].includes(c));if(i>=0)ix[k]=i}if(ix.flight==null)throw new Error('No Flight column found');
+ const out=rows.slice(hi+1).filter(r=>r&&String(r[ix.awb]??'').trim()).map(r=>{const o={};for(const k in ix)o[k]=String(r[ix[k]]??'').trim();return o});
+ plan={rows:out,name,at:Date.now()};LS.set('plan',plan);build();return out.length}
+function parseText(t){const sep=t.includes('\t')?'\t':',';return t.split(/\r?\n/).filter(l=>l.trim()).map(l=>{if(sep==='\t')return l.split('\t');const r=[];let c='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'){if(l[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===','){r.push(c);c=''}else c+=ch}r.push(c);return r})}
+function loadLib(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Could not load '+src.split('/').pop()+' (no internet?)'));document.head.appendChild(s)})}
+
+/* Banex AWB sheet barcodes are Codabar: start B + 12-digit AWB + "0430" + stop D, e.g. B8802078747900430D.
+   Order: exact, then AWB at the start of the digits, then anywhere in a longer barcode. */
+function lookup(raw){let d=norm(raw);if(!d)return null;if(idx.has(d))return[idx.get(d),d];
+ d=d.replace(/^[abcd](?=\d)/,'').replace(/(?<=\d)[abcd]$/,'');if(idx.has(d))return[idx.get(d),d];
+ for(const L of lens){const s=d.slice(0,L);if(idx.has(s))return[idx.get(s),s]}
+ for(const L of lens)for(let i=1;i+L<=d.length;i++){const s=d.slice(i,i+L);if(idx.has(s))return[idx.get(s),s]}return null}
+
+let lastCode='',lastAt=0;
+/* 12-digit AWB from a scan: drop Codabar start/stop letters, keep the first 12 digits of a longer code */
+function awb12(raw){let d=norm(raw).replace(/^[abcd](?=\d)/,'').replace(/(?<=\d)[abcd]$/,'');if(/^\d{13,}$/.test(d))d=d.slice(0,12);return d}
+function handle(raw,src){raw=String(raw).trim();if(!raw)return;const now=Date.now();if(src==='cam'&&raw===lastCode&&now-lastAt<3000)return;lastCode=raw;lastAt=now;
+ const m=lookup(raw),res=$('#res');let k,html;
+ if(!plan){k='Miss';html=`<div class="k">No plan loaded</div><div class="f">Load plan</div><div class="d">Tap Plan and load today’s sort plan.</div>`}
+ else if(!m){k='Miss';html=`<div class="awb">${E(awb12(raw))}</div><div class="k">Scanned: ${E(raw)}</div><div class="f">Not in plan</div><div class="b">Keep aside</div><div class="d">Ask the supervisor. Check that the plan is today’s.</div>`}
+ else{const[r,a]=m;k=kind(r);const prev=hist.find(h=>h.awb===a);
+  html=`<div class="awb">${E(a)}</div><div class="k">AWB${r.tier?' · '+E(r.tier):''}${prev?' · scanned before at '+E(prev.t):''}</div><div class="f">${E(r.flight)}</div><div class="b">${r.bag?'Bag '+E(r.bag):''}${r.rank?' · #'+E(r.rank):''}</div><div class="d">${[r.cust,r.kg?r.kg+' kg':''].filter(Boolean).map(E).join(' · ')}</div>`}
+ const[bg,fg]=COL[k]||COL.Other;res.style.background=bg;res.style.color=fg;res.style.borderColor=bg;res.innerHTML=html;res.classList.remove('flip');void res.offsetWidth;res.classList.add('flip');
+ const t=new Date().toTimeString().slice(0,5);hist.unshift({awb:m?m[1]:awb12(raw),flight:m?m[0].flight:'Not in plan',bag:m?m[0].bag||'':'',k,t});hist=hist.slice(0,2000);LS.set('hist',hist);drawHist();
+ feedback(k)}
+
+let ac=null;
+function feedback(k){try{navigator.vibrate&&navigator.vibrate(k==='Miss'?[400]:k==='Primary'?[120]:k==='Secondary'?[100,80,100]:[100,80,100,80,100])}catch(e){}
+ if(!cfg.snd)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const n=k==='Primary'?1:k==='Secondary'?2:k==='Miss'?1:3,dur=k==='Miss'?.6:.11,f=k==='Miss'?220:k==='Primary'?1320:880;
+  for(let i=0;i<n;i++){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);const st=ac.currentTime+i*.18;g.gain.setValueAtTime(.25,st);g.gain.setValueAtTime(0,st+dur);o.start(st);o.stop(st+dur+.02)}}catch(e){}}
+
+function drawHist(){$('#nh').textContent=hist.length;const c={};const seen=new Set();for(const h of hist){if(seen.has(h.awb))continue;seen.add(h.awb);c[h.flight]=(c[h.flight]||0)+1}
+ $('#cnt').innerHTML=Object.entries(c).map(([f,n])=>`<div><b>${n}</b>${E(f)}</div>`).join('');
+ $('#hist').innerHTML=hist.slice(0,60).map(h=>`<li><span class="dot" style="background:${(COL[h.k]||COL.Other)[0]}"></span><span><b>${E(h.flight)}</b>${h.bag?' · '+E(h.bag):''}<br>${E(h.awb)}</span><small>${E(h.t)}</small></li>`).join('')}
+
+/* camera: native BarcodeDetector when the phone has it, otherwise the html5-qrcode library */
+let stream=null,loop=null,h5=null;
+async function startCam(){const b=$('#camb');b.disabled=true;
+ try{let framed=false;try{framed=window.top!==window.self}catch(e){framed=true}
+  if(framed)throw Object.assign(new Error('This copy is shown inside another page (for example the Claude preview), which blocks the camera. Open the app from its own https:// link instead.'),{name:'Framed'});
+  if(location.protocol==='file:'||location.protocol==='content:')throw Object.assign(new Error('The app was opened as a file on the phone. Phones only allow the camera for apps opened from an https:// link. Ask IT for the link, or see the quick test option in the instructions.'),{name:'File'});
+  if(!window.isSecureContext)throw Object.assign(new Error('The camera needs the app to be opened from an https:// address (this one is '+location.protocol+'//).'),{name:'Insecure'});
+  if(!navigator.mediaDevices?.getUserMedia)throw Object.assign(new Error('This browser cannot use the camera. Open the link in Chrome (Android) or Safari (iPhone), not inside WhatsApp, Messenger or Drive.'),{name:'NoMedia'});
+  if('BarcodeDetector' in window){const fm=await BarcodeDetector.getSupportedFormats();const det=new BarcodeDetector({formats:fm.filter(f=>['code_128','code_39','code_93','codabar','ean_13','ean_8','itf','upc_a','upc_e','pdf417','qr_code','data_matrix'].includes(f))});
+   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}}});const v=$('#vid');v.srcObject=stream;await v.play();$('#cam').classList.add('on');
+   let busy=false;loop=setInterval(async()=>{if(busy||v.readyState<2)return;busy=true;try{const r=await det.detect(v);const pick=r.map(x=>x.rawValue).find(x=>lookup(x))||r[0]?.rawValue;if(pick)handle(pick,'cam')}catch(e){}busy=false},180)}
+  else{if(!window.Html5Qrcode)await loadLib('https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js');
+   h5=new Html5Qrcode('reader');await h5.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>({width:Math.floor(w*.85),height:Math.floor(Math.min(h*.45,160))})},t=>handle(t,'cam'),()=>{})}
+  b.textContent='Stop camera'}
+ catch(e){const n=e.name||'';let msg=e.message||String(e);
+  if(n==='NotAllowedError'||n==='PermissionDeniedError'||/permission/i.test(msg))msg=/iphone|ipad/i.test(navigator.userAgent)?'Camera is blocked for this site. iPhone: Settings \u2192 Safari \u2192 Camera \u2192 Allow (or Ask), then tap aA in the address bar \u2192 Website Settings \u2192 Camera \u2192 Allow. Reload and try again.':'Camera is blocked for this site. In Chrome tap the icon left of the address \u2192 Permissions \u2192 Camera \u2192 Allow (or Site settings \u2192 Camera). Also check Android Settings \u2192 Apps \u2192 Chrome \u2192 Permissions \u2192 Camera \u2192 Allow. Reload and try again.';
+  else if(n==='NotFoundError')msg='No camera was found on this device.';
+  else if(n==='NotReadableError')msg='The camera is being used by another app. Close other camera apps and try again.';
+  showMsg('Camera not available',msg)}b.disabled=false}
+function stopCam(){clearInterval(loop);loop=null;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('#cam').classList.remove('on');if(h5){h5.stop().catch(()=>{});h5=null}$('#camb').textContent='Start camera'}
+function showMsg(a,b){const r=$('#res');r.style.background='';r.style.color='';r.style.borderColor='';r.innerHTML=`<div class="k">Notice</div><div class="b">${E(a)}</div><div class="d">${E(b)}</div>`}
+
+async function fromUrl(){const u=$('#pu').value.trim();if(!u)return;try{const res=await fetch(u,{cache:'no-store'});if(!res.ok)throw new Error('HTTP '+res.status);const ct=res.headers.get('content-type')||'';
+ if(/json/.test(ct)){const j=await res.json();const arr=Array.isArray(j)?j:(j.rows||j.data||[]);const keys=Object.keys(arr[0]||{});fromRows([keys,...arr.map(o=>keys.map(k=>o[k]))],u.split('/').pop())}
+ else fromRows(parseText(await res.text()),u.split('/').pop());cfg.url=u;LS.set('cfg',cfg)}catch(e){showMsg('Could not load the plan link',e.message)}}
+
+function sample(){const F=[['Primary flight','Primary'],['Secondary flight','Secondary'],['Next-day flight','Third']],C=['US','DE','GB','CA','CN','IT','HK','FR'],T=['Corporate','Cash','IPHW','Agent','CC'];const rows=[];
+ for(let i=0;i<40;i++){const f=F[i<22?0:i<30?1:2];rows.push({awb:String(880211392674+i*7919),flight:f[0],type:f[1],bag:C[i%8],tier:T[Math.min(4,Math.floor(i/8))],rank:String(i+1),cust:'Sample customer '+(i%6+1),kg:(0.5+i%9).toFixed(1)})}
+ plan={rows,name:'sample (made-up AWBs, e.g. 880211392674)',at:Date.now(),sample:true};LS.set('plan',plan);build()}
+
+$('#go').onclick=()=>{handle($('#q').value,'key');$('#q').value='';$('#q').focus()};
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#go').click()}});
+$('#camb').onclick=()=>stream||h5?stopCam():startCam();
+$('#undo').onclick=()=>{hist.shift();LS.set('hist',hist);drawHist()};
+$('#clr').onclick=()=>{if($('#clr').dataset.sure){hist=[];LS.set('hist',hist);drawHist();$('#clr').textContent='Clear';delete $('#clr').dataset.sure}else{$('#clr').dataset.sure=1;$('#clr').textContent='Tap again to clear';setTimeout(()=>{$('#clr').textContent='Clear';delete $('#clr').dataset.sure},3000)}};
+$('#copy').onclick=async()=>{const t='Time\tAWB\tFlight\tBag\n'+hist.map(h=>[h.t,h.awb,h.flight,h.bag].join('\t')).join('\n');try{await navigator.clipboard.writeText(t);$('#copy').textContent='Copied'}catch(e){$('#copy').textContent='Copy blocked'}setTimeout(()=>$('#copy').textContent='Copy log',2000)};
+$('#setb').onclick=()=>{$('#sheet').classList.add('on')};$('#close').onclick=()=>{$('#sheet').classList.remove('on');$('#q').focus()};
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('#close').click()});
+$('#pf').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{let rows;if(/\.(xlsx|xls)$/i.test(f.name)){if(!window.XLSX)await loadLib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');const wb=XLSX.read(await f.arrayBuffer());rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''})}else rows=parseText(await f.text());const n=fromRows(rows,f.name);$('#pinfo').textContent+=` · ${n} rows read`}catch(err){$('#pinfo').textContent='Could not read the file: '+err.message}e.target.value=''});
+$('#pb').onclick=()=>{try{fromRows(parseText($('#pt').value),'pasted plan');$('#pt').value=''}catch(e){$('#pinfo').textContent='Could not read the pasted rows: '+e.message}};
+$('#pl').onclick=fromUrl;$('#pu').value=cfg.url||'';$('#auto').checked=!!cfg.auto;$('#snd').checked=cfg.snd!==false;
+$('#auto').onchange=e=>{cfg.auto=e.target.checked;LS.set('cfg',cfg)};$('#snd').onchange=e=>{cfg.snd=e.target.checked;LS.set('cfg',cfg)};
+$('#smp').onclick=()=>{sample();$('#close').click()};
+setInterval(()=>{if(cfg.auto&&cfg.url)fromUrl()},3e5);
+
+/* ===== challan engine: same rules as the HUB Sorting Priority tool ===== */
+const FDEF=[{name:'Primary flight',type:'Primary',cut:'17:30',day:0,ctry:'ALL',cap:''},{name:'Secondary flight',type:'Secondary',cut:'21:30',day:0,ctry:'ALL',cap:''},{name:'Next-day flight',type:'Third',cut:'10:00',day:1,ctry:'ALL',cap:''}];
+const TDEF='Corporate: CORPORATE\nCash: WALKIN, CASH\nIPHW: IPHW\nAgent: AGENT\nCC: CC';
+let flights=LS.get('flights',FDEF),tierTxt=LS.get('tiers',TDEF),cData=null,cName='',cHasHub=false,sDate=null;
+const CAL={awb:['awb','hawb','tracking','trackingno','trackingnumber'],hub:['athub','hubtime'],stat:['atstat77','stat77'],date:['date','pickupdate'],ctry:['country','destination','dest'],kg:['kg','wt','weight'],dim:['dim'],cust:['customer','customername','companyname'],shipper:['shippertype'],pkg:['pkg'],lot:['lot'],dep:['departtime']};
+function pD(v,base){if(v==null||v==='')return null;if(v instanceof Date)return isNaN(v)?null:v;if(typeof v==='number')return new Date(Math.round((v-25569)*864e5)+new Date().getTimezoneOffset()*6e4);
+ const s=String(v).trim();let m;const tm=s.match(/(\d{1,2}):(\d{2})/);const h=tm?+tm[1]:0,mi=tm?+tm[2]:0;
+ if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))return new Date(+m[1],m[2]-1,+m[3],h,mi);
+ if(m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/))return new Date(+m[3]<100?2000+ +m[3]:+m[3],m[2]-1,+m[1],h,mi);
+ if(tm&&base&&/^\s*\d{1,2}:\d{2}/.test(s)){const d=new Date(base);d.setHours(h,mi,0,0);if(d<base-3e5)d.setDate(d.getDate()+1);return d}
+ const d=new Date(s);return isNaN(d)?null:d}
+function cRows(rows){const hi=rows.findIndex(r=>r&&r.some(c=>CAL.awb.includes(norm(c))));if(hi<0)return[];const h=rows[hi].map(norm),ix={};for(const k in CAL){const i=h.findIndex(c=>CAL[k].includes(c));if(i>=0)ix[k]=i}
+ const ch=h.includes('challanno')||h.includes('shippertype');return rows.slice(hi+1).filter(r=>r&&String(r[ix.awb]??'').trim()).map(r=>{const o={_ch:ch};for(const k in ix)o[k]=r[ix[k]];return o})}
+function cMerge(list){const by=new Map(),chs=new Set();for(const r of list){const a=norm(r.awb).replace(/^0+(?=\d{12})/,'');if(!a)continue;if(r._ch)chs.add(a);const o=by.get(a)||{awb:a};for(const k in r)if(k!=='awb'&&k!=='_ch'&&r[k]!==''&&r[k]!=null&&(o[k]==null||o[k]===''))o[k]=r[k];by.set(a,o)}
+ return(chs.size?[...chs].map(a=>by.get(a)):[...by.values()]).map(o=>{const date=pD(o.date),hub=pD(o.hub,date),est=hub?null:pD(o.dep,date);return{awb:o.awb,date,hub:hub||est,est:!!est,stat:pD(o.stat,date),ctry:String(o.ctry??'').trim().toUpperCase()||'?',ck:Math.max(+o.kg||0,+o.dim||0),kg:+o.kg||0,cust:String(o.cust??'').trim(),shipper:String(o.shipper??'').trim().toUpperCase(),pkg:String(o.pkg??'').toUpperCase(),lot:String(o.lot??'').toLowerCase()}})}
+function tiers(){return tierTxt.split(/\n+/).map(l=>l.split(':')).filter(x=>x[0].trim()).map(([n,m])=>({name:n.trim(),m:String(m??n).toUpperCase().split(/[,;]+/).map(x=>x.trim()).filter(Boolean)}))}
+function allocate(){if(!cData)return;const T=tiers(),end=new Date(sDate);end.setHours(23,59,59);
+ const F=flights.map(f=>{const[h,m]=(f.cut||'23:59').split(':').map(Number),at=new Date(sDate);at.setDate(at.getDate()+(+f.day||0));at.setHours(h||0,m||0,0,0);return{...f,at,cap:f.cap===''||f.cap==null?Infinity:+f.cap,used:0}}).sort((a,b)=>({Primary:0,Secondary:1,Third:2}[a.type]??3)-({Primary:0,Secondary:1,Third:2}[b.type]??3)||a.at-b.at);
+ const serves=(f,c)=>{const p=String(f.ctry).toUpperCase().split(/[,;]+/).map(x=>x.trim());return!p.includes('!'+c)&&(p.includes('ALL')||p.includes(c))};
+ const live=[],out=[];
+ for(const s of cData){const pd=s.date||s.hub;if(pd&&pd>end)continue;if(pd&&pd<sDate&&(!cHasHub||!s.hub||s.est||s.stat))continue;
+  if(s.stat){out.push({awb:s.awb,flight:'Already dispatched',type:'Hold',bag:s.ctry,cust:s.cust});continue}
+  let ti=T.findIndex(t=>t.m.includes(s.shipper));if(ti<0)ti=T.length;
+  const pts=(pd&&pd<sDate?40:0)+(/1/.test(s.lot)?30:0)+(/ENVELOPE|DOC/.test(s.pkg)||(s.kg>0&&s.kg<=.5)?10:0);
+  live.push({...s,ti,tier:T[ti]?.name||'Other',pts})}
+ live.sort((a,b)=>a.ti-b.ti||b.pts-a.pts||((a.hub||0)-(b.hub||0)));
+ for(const s of live){if(!s.hub){s.flight='Not at HUB in system';s.type='Hold';continue}
+  for(const f of F){if(!serves(f,s.ctry)||s.hub>f.at||f.used+s.ck>f.cap)continue;f.used+=s.ck;s.flight=f.name;s.type=f.type;break}
+  if(!s.flight){s.flight='Hold – no flight';s.type='Hold'}}
+ const fo=Object.fromEntries(F.map((f,i)=>[f.name,i]));let r=0;
+ live.sort((a,b)=>(fo[a.flight]??99)-(fo[b.flight]??99)||a.ti-b.ti||b.pts-a.pts||((a.hub||0)-(b.hub||0))).forEach(s=>s.rank=s.type==='Hold'?'':String(++r));
+ const rows=[...live.map(s=>({awb:s.awb,flight:s.flight,type:s.type,bag:s.ctry,tier:s.tier,rank:s.rank,cust:s.cust,kg:s.ck?s.ck.toFixed(1):''})),...out];
+ const c={};rows.forEach(x=>c[x.flight]=(c[x.flight]||0)+1);
+ plan={rows,name:`${cName} · ${sDate.toLocaleDateString([], {day:'numeric',month:'short'})}${cHasHub?'':' · HUB time from challan depart'}`,at:Date.now()};LS.set('plan',plan);build();
+ $('#pinfo').textContent+=' · '+Object.entries(c).map(([k,v])=>k+' '+v).join(', ')}
+function drawF(){$('#fpl').innerHTML=flights.map((f,i)=>`<div class="fr"><input data-i="${i}" data-k="name" value="${E(f.name)}" aria-label="Flight name"><select data-i="${i}" data-k="type" aria-label="Flight type">${['Primary','Secondary','Third'].map(t=>`<option${t===f.type?' selected':''}>${t}</option>`).join('')}</select><button data-del="${i}">Remove</button><input type="time" data-i="${i}" data-k="cut" value="${E(f.cut)}" aria-label="HUB cut-off"><select data-i="${i}" data-k="day" aria-label="Day"><option value="0"${+f.day?'':' selected'}>Same day</option><option value="1"${+f.day?' selected':''}>+1 day</option></select><input data-i="${i}" data-k="cap" type="number" min="0" placeholder="kg" value="${E(f.cap)}" aria-label="Capacity kg"><input data-i="${i}" data-k="ctry" value="${E(f.ctry)}" aria-label="Countries" style="grid-column:1/4"></div>`).join('');$('#tiers').value=tierTxt}
+const saveF=()=>{LS.set('flights',flights);allocate()};
+$('#fpl').addEventListener('change',e=>{const t=e.target;if(t.dataset.i==null)return;flights[t.dataset.i][t.dataset.k]=t.value;saveF()});
+$('#fpl').addEventListener('click',e=>{const i=e.target.dataset.del;if(i==null)return;flights.splice(+i,1);drawF();saveF()});
+$('#addf').onclick=()=>{flights.push({name:'New flight',type:'Secondary',cut:'20:00',day:0,ctry:'ALL',cap:''});drawF();saveF()};
+$('#rstf').onclick=()=>{flights=JSON.parse(JSON.stringify(FDEF));tierTxt=TDEF;LS.set('tiers',tierTxt);drawF();saveF()};
+$('#tiers').addEventListener('change',e=>{tierTxt=e.target.value;LS.set('tiers',tierTxt);allocate()});
+$('#sdt').onchange=e=>{const d=pD(e.target.value);if(d&&cData){sDate=d;allocate()}};
+$('#recalc').onclick=()=>{if(cData)allocate();else $('#pinfo').textContent='Upload the challan first.'};
+const onChallan=async e=>{const fs=[...e.target.files];if(!fs.length)return;$('#st').textContent='Reading challan…';$('#pinfo').textContent='Reading '+fs.length+' file(s)…';
+ try{if(!window.XLSX)await loadLib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');let rows=[];
+  for(const f of fs){const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true});for(const n of wb.SheetNames)rows=rows.concat(cRows(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''})))}
+  cData=cMerge(rows);if(!cData.length)throw new Error('no AWB column found');cHasHub=cData.some(s=>s.hub&&!s.est);cName=fs.map(f=>f.name).join(' + ');
+  const ds=cData.map(s=>s.date||s.hub).filter(Boolean).sort((a,b)=>b-a);sDate=ds[0]?new Date(ds[0]):new Date();sDate.setHours(0,0,0,0);
+  $('#sdt').value=`${sDate.getFullYear()}-${String(sDate.getMonth()+1).padStart(2,'0')}-${String(sDate.getDate()).padStart(2,'0')}`;allocate()}
+ catch(err){$('#pinfo').textContent='Could not read the challan: '+err.message}e.target.value='';$('#st').textContent=$('#pinfo').textContent.replace(/^Plan: /,'Plan: ')};
+$('#cf').addEventListener('change',onChallan);$('#cf2').addEventListener('change',onChallan);
+$('#fpb').onclick=()=>{$('#sheet').classList.add('on');const d=$('#fpl').closest('details');if(d){d.open=true;setTimeout(()=>d.scrollIntoView({block:'start'}),50)}};
+drawF();
+
+if(!plan)sample();build();drawHist();if(cfg.auto&&cfg.url)fromUrl();
+/* plan.csv placed beside the app on the server is loaded automatically when no link is set */
+if(!cfg.url&&location.protocol==='https:')fetch('plan.csv',{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{if(t&&/awb/i.test(t.split('\n')[0])){fromRows(parseText(t),'plan.csv (server)')}}).catch(()=>{});
+/* install as an app (PWA) */
+if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;let deferred=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!standalone)$('#inst').hidden=false});
+$('#instb').onclick=async()=>{if(deferred){deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;$('#inst').hidden=true}else $('#inst').hidden=true};
+addEventListener('appinstalled',()=>{$('#inst').hidden=true});
+if(!standalone&&/iphone|ipad/i.test(navigator.userAgent)){$('#instt').textContent='To install: tap Share, then \u201cAdd to Home Screen\u201d.';$('#instb').textContent='OK';$('#inst').hidden=false}
+}
+</script>
+</body>
+</html>
